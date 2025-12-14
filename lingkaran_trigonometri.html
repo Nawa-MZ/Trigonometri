@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Alat Peraga Trigonometri v7.0 (Interactive Tutorial)</title>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+
+        /* --- RESET & BODY --- */
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Poppins', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            background-color: #dce7e8;
+            margin: 0;
+            padding: 40px 20px;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .board-container {
+            background-color: #fdfdfd;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1), 0 0 0 10px #fff;
+            width: 100%;
+            max-width: 1200px;
+            text-align: center;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            color: #333; font-weight: 700; margin: 40px 0 60px 0; font-size: 1.8rem;
+            letter-spacing: 1px; text-transform: uppercase;
+        }
+
+        /* --- HEADER & CONTROLS --- */
+        .header-controls {
+            position: absolute; top: 25px; left: 25px; display: flex; align-items: center; gap: 15px; z-index: 500;
+        }
+        .energy-display {
+            background-color: #2c3e50; color: #f1c40f; padding: 8px 15px; border-radius: 20px;
+            font-weight: bold; display: flex; align-items: center; gap: 8px; font-size: 1rem;
+            box-shadow: 0 4px 0 #1a252f; opacity: 0.5; transition: 0.3s;
+        }
+        .energy-display.active { opacity: 1; }
+        .energy-display.pulse { animation: pulse-gold 0.5s ease; }
+        @keyframes pulse-gold { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+
+        .switch { position: relative; display: inline-block; width: 46px; height: 26px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #2ecc71; }
+        input:checked + .slider:before { transform: translateX(20px); }
+        .switch-label { font-size: 12px; font-weight: 600; margin-left: 8px; vertical-align: super; cursor: pointer;}
+
+        .zap-btn {
+            background: none; border: none; cursor: pointer; font-size: 1.4rem; margin-right: 5px;
+            filter: grayscale(100%); opacity: 0.3; transition: all 0.3s; pointer-events: none; display: none;
+        }
+        .zap-btn.active { filter: grayscale(0%); opacity: 1; pointer-events: auto; animation: bounce 2s infinite; }
+        @keyframes bounce { 0%, 100% {transform: translateY(0);} 50% {transform: translateY(-3px);} }
+
+        /* --- MAIN LAYOUT --- */
+        .main-board {
+            display: flex; flex-direction: row; justify-content: center; align-items: flex-start;
+            gap: 80px; width: 100%; flex-wrap: wrap; 
+        }
+
+        .circle-wrapper {
+            position: relative; width: 500px; height: 500px; flex-shrink: 0; 
+            transform-origin: top center; margin: 0 60px 40px 60px; 
+        }
+        .circle-container { width: 500px; height: 500px; position: absolute; top: 0; left: 0; cursor: pointer; }
+        .circle { width: 100%; height: 100%; border: 3px solid #333; border-radius: 50%; position: relative; background-color: white; }
+        
+        .axis { background-color: #aaa; position: absolute; }
+        .x-axis { width: 100%; height: 2px; top: 50%; margin-top: -1px; }
+        .y-axis { width: 2px; height: 100%; left: 50%; margin-left: -1px; }
+
+        .point { position: absolute; width: 10px; height: 10px; background-color: #555; border-radius: 50%; transform: translate(-50%, -50%); z-index: 5; }
+        .coord-label { 
+            position: absolute; font-size: 16px; font-weight: 700; color: #333; 
+            background: rgba(255,255,255,0.9); padding: 4px 8px; z-index: 6; border-radius: 6px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1); white-space: nowrap;
+        }
+
+        .radius {
+            position: absolute; width: 250px; height: 4px; background-color: #3498db; top: 50%; left: 50%;
+            margin-top: -2px; transform-origin: left center; z-index: 10;
+            transition: transform 0.1s linear; 
+        }
+        .radius::after { content: ""; position: absolute; right: -9px; top: -8px; width: 18px; height: 18px; background-color: white; border: 4px solid #3498db; border-radius: 50%; }
+
+        .axis-value {
+            position: absolute; width: 40px; height: 40px; background-color: #f8f9fa; border: 1px solid #ccc;
+            border-radius: 50%; display: flex; justify-content: center; align-items: center;
+            font-size: 11px; font-weight: 600; color: #444; transform: translate(-50%, -50%); z-index: 5;
+        }
+        
+        .protractor {
+            position: absolute; top: 50%; left: 50%; width: 180px; height: 180px; transform: translate(-50%, -50%);
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="-125 -125 250 250"><g fill="none" stroke="%23555" stroke-width="1"><circle r="120" /><g id="ticks" stroke-width="1.5"><line x1="120" y1="0" x2="110" y2="0"/><line x1="120" y1="0" x2="115" y2="0" transform="rotate(15)"/><line x1="120" y1="0" x2="110" y2="0" transform="rotate(30)"/><line x1="120" y1="0" x2="110" y2="0" transform="rotate(45)"/><line x1="120" y1="0" x2="110" y2="0" transform="rotate(60)"/><line x1="120" y1="0" x2="115" y2="0" transform="rotate(75)"/><line x1="120" y1="0" x2="110" y2="0" transform="rotate(90)"/></g><use href="%23ticks" transform="rotate(90)"/><use href="%23ticks" transform="rotate(180)"/><use href="%23ticks" transform="rotate(270)"/></g><g font-size="9" font-family="Poppins, sans-serif" fill="%23333" text-anchor="middle" dominant-baseline="middle"><text x="100" y="0">0</text><text x="86.6" y="-50">30</text><text x="70.7" y="-70.7">45</text><text x="50" y="-86.6">60</text><text x="0" y="-100">90</text><text x="-50" y="-86.6">120</text><text x="-70.7" y="-70.7">135</text><text x="-86.6" y="-50">150</text><text x="-100" y="0">180</text><text x="-86.6" y="50">210</text><text x="-70.7" y="70.7">225</text><text x="-50" y="86.6">240</text><text x="0" y="100">270</text><text x="50" y="86.6">300</text><text x="70.7" y="70.7">315</text><text x="86.6" y="50">330</text></g></svg>');
+            background-size: contain; background-repeat: no-repeat; background-position: center; z-index: 1; pointer-events: none;
+        }
+
+        #active-triangle-area {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; visibility: hidden; pointer-events: none; z-index: 4;
+            opacity: 0; transform: scale(0); transform-origin: 250px 250px;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+        }
+        #active-triangle-area.show-triangle { visibility: visible; opacity: 1; transform: scale(1); }
+        
+        /* --- RIGHT PANEL --- */
+        .bottom-panel {
+            display: flex; flex-direction: column; align-items: center; gap: 25px;
+            width: 100%; max-width: 450px;
+        }
+
+        .triangles-pool { display: flex; justify-content: center; align-items: flex-end; gap: 20px; margin-bottom: 10px; }
+        .triangle-container { display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; transition: transform 0.2s; touch-action: none; }
+        .triangle-container:hover { transform: translateY(-5px); }
+        .triangle-label { font-weight: 600; color: #555; font-size: 1.1em; }
+
+        .values-pool {
+            display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 20px;
+            background: #f0f2f5; border-radius: 12px; width: 100%;
+        }
+        
+        .value-magnet { 
+            width: 45px; height: 45px; border-radius: 50%; background-color: #fff; border: 1px solid #ccc; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: flex; justify-content: center; align-items: center; 
+            font-weight: 600; font-size: 13px; cursor: grab; touch-action: none; z-index: 100;
+        }
+        .value-magnet:active { cursor: grabbing; transform: scale(0.95); }
+
+        .functions-panel { 
+            display: flex; flex-direction: column; gap: 15px; padding: 25px; 
+            background-color: #fff; border-radius: 15px; border: 1px solid #eee; 
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05); width: 100%;
+        }
+        .function-item { display: flex; align-items: center; justify-content: space-between; font-size: 1.3em; font-weight: 600; }
+        .fraction { display: flex; flex-direction: column; align-items: center; position: relative; padding: 0 5px; }
+        .fraction::before { content: ''; position: absolute; width: 100%; height: 2px; background-color: #333; top: 50%; transform: translateY(-50%); z-index: 0; }
+
+        .drop-zone {
+            width: 48px; height: 48px; border: 2px dashed #bbb; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            background-color: #f9f9f9; position: relative; z-index: 1; transition: all 0.2s; overflow: hidden;
+        }
+        .drop-zone.potential-target { border-color: #f1c40f; background-color: #fffdf5; box-shadow: 0 0 10px rgba(241, 196, 15, 0.5); }
+
+        .color-box { width: 28px; height: 28px; border-radius: 6px; display: block; opacity: 1; }
+        .green { background-color: #2ecc71; border: 1px solid #27ae60; }
+        .blue { background-color: #3498db; border: 1px solid #2980b9; }
+        .red { background-color: #e74c3c; border: 1px solid #c0392b; }
+
+        .result-box { 
+            width: 100px; height: 45px; border: 2px solid #ddd; background-color: #fcfcfc; 
+            display: flex; justify-content: center; align-items: center; font-size: 14px; font-weight: bold; border-radius: 8px;
+            transition: 0.3s;
+        }
+        .result-box.correct { background-color: #d4edda; border-color: #28a745; color: #155724; transform: scale(1.05); }
+        .result-box.wrong { background-color: #f8d7da; border-color: #dc3545; color: #721c24; animation: shake 0.4s; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+        .floating-value { position: fixed; z-index: 9999; pointer-events: none; opacity: 0.9; transform: scale(1.1); box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+        .floating-triangle { position: fixed; z-index: 9999; pointer-events: none; opacity: 0.8; transform-origin: bottom right; width: 80px; }
+
+        .side-x { stroke: #e74c3c; stroke-width: 4; stroke-linecap: round; }
+        .side-y { stroke: #2ecc71; stroke-width: 4; stroke-linecap: round; }
+        .side-r { stroke: #3498db; stroke-width: 5; stroke-linecap: round; }
+        .fill-area { fill: rgba(236, 240, 241, 0.85); }
+        .magnet-frac { display: inline-flex; flex-direction: column; align-items: center; line-height: 1; font-size: 11px; pointer-events: none; }
+        .magnet-frac > span:first-child { padding-bottom: 1px; border-bottom: 1.5px solid #333; }
+        
+        .popup {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background-color: #e74c3c; color: white; padding: 15px 25px; border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3); z-index: 3000; visibility: hidden; opacity: 0;
+            transition: 0.3s; font-weight: 600; text-align: center; width: 80%; max-width: 300px;
+        }
+        .popup.show { visibility: visible; opacity: 1; }
+        .confetti { position: fixed; width: 10px; height: 10px; background-color: #f1c40f; z-index: 9999; pointer-events: none; opacity: 0; }
+        
+        /* --- NEW TUTORIAL STYLES (SPOTLIGHT) --- */
+        .tutorial-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.7); z-index: 4000; display: none; justify-content: center; align-items: center; transition: background-color 0.5s; }
+        /* Spotlight Effect: Element ini akan pindah-pindah */
+        #tutorial-spotlight {
+            position: fixed; border-radius: 12px;
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.85); /* The dark overlay */
+            z-index: 3000; pointer-events: none;
+            transition: all 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+            opacity: 0;
+        }
+        #tutorial-spotlight.active { opacity: 1; border: 2px solid #f1c40f; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.85), 0 0 20px rgba(241, 196, 15, 0.5); }
+
+        .tutorial-content { 
+            position: fixed; /* Fixed agar tidak ikut scroll */
+            bottom: 30px; left: 50%; transform: translateX(-50%);
+            background: white; padding: 20px; border-radius: 15px; width: 90%; max-width: 500px; text-align: center;
+            z-index: 4001; /* Di atas spotlight */
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+        .tutorial-step { font-size: 16px; margin-bottom: 20px; line-height: 1.5; color: #333; }
+        .tutorial-buttons { display: flex; justify-content: center; gap: 15px; margin-top: 15px; }
+        .tutorial-btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; background: #eee; min-width: 80px; }
+        .tutorial-btn.next { background: #3498db; color: white; }
+        .tutorial-btn:active { transform: scale(0.95); }
+
+        @media (max-width: 1000px) {
+            .circle-wrapper { margin: 0 auto 30px auto; }
+            .coord-label { font-size: 14px; padding: 2px 5px; }
+        }
+
+    </style>
+</head>
+<body>
+    <div id="tutorial-spotlight"></div>
+
+    <div class="board-container">
+        <div class="header-controls">
+            <div class="energy-display" id="energy-display" title="Kesempatan Bantuan"><span>⚡</span> <span id="energy-count">3</span></div>
+            <label class="switch" title="Mode Guru"><input type="checkbox" id="powerup-toggle"><span class="slider"></span></label>
+            <span class="switch-label">Bantuan</span>
+        </div>
+
+        <h1>Papan Belajar Trigonometri</h1>
+        <button id="tutorial-btn" style="position: absolute; top: 25px; right: 25px; padding: 10px 15px; background-color: #3498db; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem;">Tutorial</button>
+        <div id="popup-notification" class="popup"></div>
+
+        <div class="tutorial-overlay" id="tutorial-overlay">
+            <div class="tutorial-content">
+                <div class="tutorial-step" id="tutorial-step">Selamat datang!</div>
+                <div class="tutorial-buttons">
+                    <button class="tutorial-btn prev" id="tutorial-prev" style="display: none;">Back</button>
+                    <button class="tutorial-btn next" id="tutorial-next">Next</button>
+                    <button class="tutorial-btn skip" id="tutorial-skip">Close</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="main-board">
+            
+            <div class="circle-wrapper" id="intro-circle">
+                <div class="circle-container">
+                    <div class="circle">
+                        <div class="axis x-axis"></div>
+                        <div class="axis y-axis"></div>
+                        <div class="protractor"></div>
+                        
+                        <div id="active-triangle-area">
+                            <svg width="500" height="500" style="position: absolute; top: 0; left: 0;">
+                                <polygon id="active-triangle-fill" class="fill-area" points="250,250 250,250 250,250" />
+                                <line id="active-line-x" class="side-x" x1="250" y1="250" x2="250" y2="250" />
+                                <line id="active-line-y" class="side-y" x1="250" y1="250" x2="250" y2="250" />
+                            </svg>
+                        </div>
+
+                        <span class="coord-label" style="top: 50%; left: 103%; margin-top: -14px;">(1,0)</span>
+                        <span class="coord-label" style="top: -8%; left: 50%; margin-left: -20px;">(0,1)</span>
+                        <span class="coord-label" style="top: 50%; right: 103%; margin-top: -14px;">(-1,0)</span>
+                        <span class="coord-label" style="bottom: -8%; left: 50%; margin-left: -23px;">(0,-1)</span>
+                        
+                        <div class="point" style="top: 25%; left: 93.3%;"></div> <div class="point" style="top: 14.6%; left: 85.4%;"></div> <div class="point" style="top: 6.7%; left: 75%;"></div>
+                        <div class="point" style="top: 6.7%; left: 25%;"></div> <div class="point" style="top: 14.6%; left: 14.6%;"></div> <div class="point" style="top: 25%; left: 6.7%;"></div>
+                        <div class="point" style="top: 75%; left: 6.7%;"></div> <div class="point" style="top: 85.4%; left: 14.6%;"></div> <div class="point" style="top: 93.3%; left: 25%;"></div>
+                        <div class="point" style="top: 93.3%; left: 75%;"></div> <div class="point" style="top: 85.4%; left: 85.4%;"></div> <div class="point" style="top: 75%; left: 93.3%;"></div>
+                        <div class="point" style="top: 50%; left: 100%;"></div> <div class="point" style="top: 0%; left: 50%;"></div> <div class="point" style="top: 50%; left: 0%;"></div> <div class="point" style="top: 100%; left: 50%;"></div>
+                        <div class="point" style="top: 25%; left: 50%;"></div> <div class="point" style="top: 14.6%; left: 50%;"></div> <div class="point" style="top: 6.7%; left: 50%;"></div>
+                        <div class="point" style="top: 75%; left: 50%;"></div> <div class="point" style="top: 85.4%; left: 50%;"></div> <div class="point" style="top: 93.3%; left: 50%;"></div>
+                        <div class="point" style="top: 50%; left: 75%;"></div> <div class="point" style="top: 50%; left: 85.4%;"></div> <div class="point" style="top: 50%; left: 93.3%;"></div>
+                        <div class="point" style="top: 50%; left: 25%;"></div> <div class="point" style="top: 50%; left: 14.6%;"></div> <div class="point" style="top: 50%; left: 6.7%;"></div>
+                        
+                        <div class="axis-value" style="top: 25%; left: calc(50% + 35px);"><span class="magnet-frac"><span>1</span><span>2</span></span></div>
+                        <div class="axis-value" style="top: 14.6%; left: calc(50% + 35px);"><span class="magnet-frac"><span>√2</span><span>2</span></span></div>
+                        <div class="axis-value" style="top: 6.7%; left: calc(50% + 35px);"><span class="magnet-frac"><span>√3</span><span>2</span></span></div>
+                        <div class="axis-value" style="top: 75%; left: calc(50% + 35px);"><span class="magnet-frac"><span>-1</span><span>2</span></span></div>
+                        <div class="axis-value" style="top: 85.4%; left: calc(50% + 35px);"><span class="magnet-frac"><span>-√2</span><span>2</span></span></div>
+                        <div class="axis-value" style="top: 93.3%; left: calc(50% + 35px);"><span class="magnet-frac"><span>-√3</span><span>2</span></span></div>
+
+                        <div class="axis-value" style="top: calc(50% + 35px); left: 75%;"><span class="magnet-frac"><span>1</span><span>2</span></span></div>
+                        <div class="axis-value" style="top: calc(50% + 35px); left: 85.4%;"><span class="magnet-frac"><span>√2</span><span>2</span></span></div>
+                        <div class="axis-value" style="top: calc(50% + 35px); left: 93.3%;"><span class="magnet-frac"><span>√3</span><span>2</span></span></div>
+                        <div class="axis-value" style="top: calc(50% + 35px); left: 25%;"><span class="magnet-frac"><span>-1</span><span>2</span></span></div>
+                        <div class="axis-value" style="top: calc(50% + 35px); left: 14.6%;"><span class="magnet-frac"><span>-√2</span><span>2</span></span></div>
+                        <div class="axis-value" style="top: calc(50% + 35px); left: 6.7%;"><span class="magnet-frac"><span>-√3</span><span>2</span></span></div>
+
+                        <div class="radius"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bottom-panel">
+                
+                <div class="triangles-pool" id="intro-triangles">
+                    <div class="triangle-container" data-angle="30">
+                        <svg width="100" height="60" viewBox="-2 -2 144 84"><polygon class="fill-area" points="140,0 140,80 0,80" /><line class="side-x" x1="0" y1="80" x2="140" y2="80" /><line class="side-y" x1="140" y1="0" x2="140" y2="80" /><line class="side-r" x1="140" y1="0" x2="0" y2="80" /></svg>
+                        <div class="triangle-label">30°</div>
+                    </div>
+                    <div class="triangle-container" data-angle="45">
+                        <svg width="70" height="70" viewBox="-2 -2 104 104"><polygon class="fill-area" points="100,0 100,100 0,100" /><line class="side-x" x1="0" y1="100" x2="100" y2="100" /><line class="side-y" x1="100" y1="0" x2="100" y2="100" /><line class="side-r" x1="100" y1="0" x2="0" y2="100" /></svg>
+                        <div class="triangle-label">45°</div>
+                    </div>
+                    <div class="triangle-container" data-angle="60">
+                        <svg width="60" height="100" viewBox="-2 -2 84 144"><polygon class="fill-area" points="80,0 80,140 0,140" /><line class="side-x" x1="0" y1="140" x2="80" y2="140" /><line class="side-y" x1="80" y1="0" x2="80" y2="140" /><line class="side-r" x1="80" y1="0" x2="0" y2="140" /></svg>
+                        <div class="triangle-label">60°</div>
+                    </div>
+                </div>
+
+                <div class="functions-panel" id="intro-calc">
+                    <div class="function-item" data-type="sin">
+                        <button class="zap-btn" title="Gunakan 1 Energi">⚡</button>
+                        <span class="name">sin</span><span class="equals">=</span>
+                        <div class="fraction">
+                            <div class="drop-zone numerator"><div class="color-box green"></div></div>
+                            <div class="drop-zone denominator"><div class="color-box blue"></div></div>
+                        </div>
+                        <span class="equals">=</span><div class="result-box"></div>
+                    </div>
+                    <div class="function-item" data-type="cos">
+                        <button class="zap-btn" title="Gunakan 1 Energi">⚡</button>
+                        <span class="name">cos</span><span class="equals">=</span>
+                        <div class="fraction">
+                            <div class="drop-zone numerator"><div class="color-box red"></div></div>
+                            <div class="drop-zone denominator"><div class="color-box blue"></div></div>
+                        </div>
+                        <span class="equals">=</span><div class="result-box"></div>
+                    </div>
+                    <div class="function-item" data-type="tan">
+                        <button class="zap-btn" title="Gunakan 1 Energi">⚡</button>
+                        <span class="name">tan</span><span class="equals">=</span>
+                        <div class="fraction">
+                            <div class="drop-zone numerator"><div class="color-box green"></div></div>
+                            <div class="drop-zone denominator"><div class="color-box red"></div></div>
+                        </div>
+                        <span class="equals">=</span><div class="result-box"></div>
+                    </div>
+                </div>
+
+                <div class="values-pool" id="intro-magnets">
+                    <div class="value-magnet" data-value="0">0</div> <div class="value-magnet" data-value="1">1</div> <div class="value-magnet" data-value="-1">-1</div> <div class="value-magnet" data-value="2">2</div> <div class="value-magnet" data-value="-2">-2</div> <div class="value-magnet" style="font-size: 18px;" data-value="Infinity">∞</div>
+                    <div class="value-magnet" data-value="0.5"><span class="magnet-frac"><span>1</span><span>2</span></span></div> <div class="value-magnet" data-value="-0.5"><span class="magnet-frac"><span>-1</span><span>2</span></span></div>
+                    <div class="value-magnet" data-value="0.7071067811865476"><span class="magnet-frac"><span>√2</span><span>2</span></span></div> <div class="value-magnet" data-value="-0.7071067811865476"><span class="magnet-frac"><span>-√2</span><span>2</span></span></div> <div class="value-magnet" data-value="1.4142135623730951">√2</div> <div class="value-magnet" data-value="-1.4142135623730951">-√2</div>
+                    <div class="value-magnet" data-value="0.8660254037844386"><span class="magnet-frac"><span>√3</span><span>2</span></span></div> <div class="value-magnet" data-value="-0.8660254037844386"><span class="magnet-frac"><span>-√3</span><span>2</span></span></div> <div class="value-magnet" data-value="1.7320508075688772">√3</div> <div class="value-magnet" data-value="-1.7320508075688772">-√3</div>
+                    <div class="value-magnet" data-value="0.5773502691896257"><span class="magnet-frac"><span>1</span><span>√3</span></span></div> <div class="value-magnet" data-value="-0.5773502691896257"><span class="magnet-frac"><span>-1</span><span>√3</span></span></div> <div class="value-magnet" data-value="1.1547005383792515"><span class="magnet-frac"><span>2</span><span>√3</span></span></div> <div class="value-magnet" data-value="-1.1547005383792515"><span class="magnet-frac"><span>-2</span><span>√3</span></span></div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const boardContainer = document.querySelector('.board-container');
+            const circleWrapper = document.querySelector('.circle-wrapper');
+            const circleContainer = document.querySelector('.circle-container');
+            const radius = document.querySelector('.radius');
+            const triangleContainers = document.querySelectorAll('.triangle-container');
+            const popup = document.getElementById('popup-notification');
+            const activeTriangleArea = document.getElementById('active-triangle-area');
+            const activeTriangleFill = document.getElementById('active-triangle-fill');
+            const activeLineX = document.getElementById('active-line-x');
+            const activeLineY = document.getElementById('active-line-y');
+
+            let energy = 3; const maxEnergy = 5;
+            let isTeacherUnlocked = false; const TEACHER_PASSWORD = "1234";
+            let isPowerUpEnabled = false; 
+            let solvedState = { sin: false, cos: false, tan: false };
+            const energyDisplay = document.getElementById('energy-display');
+            const energyCountSpan = document.getElementById('energy-count');
+            const powerUpToggle = document.getElementById('powerup-toggle');
+            const zapButtons = document.querySelectorAll('.zap-btn');
+
+            let isDraggingRadius = false;
+            let currentAngle = 30;
+            let selectedTriangle = null;
+            let popupTimer;
+            
+            // GLOBAL DRAG VARIABLES
+            let draggedElement = null; 
+            let draggedClone = null; 
+            let draggedTriangleAngle = null;
+            let isDragging = false;
+
+            const snapAngles = [0, 30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330, 360];
+            const snapThreshold = 5;
+
+            // --- RESPONSIVE SCALING LOGIC ---
+            function resizeBoard() {
+                const containerWidth = boardContainer.clientWidth;
+                if (containerWidth < 1000) {
+                    let scale = Math.min(1, (containerWidth - 40) / 540); 
+                    circleWrapper.style.transform = `scale(${scale})`;
+                    circleWrapper.style.marginBottom = `-${(500 - (500 * scale))}px`; 
+                    circleWrapper.style.marginRight = `-${(500 - (500 * scale))}px`; 
+                } else {
+                    circleWrapper.style.transform = `scale(1)`;
+                    circleWrapper.style.marginBottom = `40px`;
+                    circleWrapper.style.marginRight = `0px`;
+                }
+            }
+            window.addEventListener('resize', resizeBoard);
+            resizeBoard();
+
+            // --- AUDIO SYSTEM ---
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            function playSound(type) {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator(); const gainNode = audioCtx.createGain();
+                osc.connect(gainNode); gainNode.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+                if (type === 'correct') {
+                    osc.type = 'sine'; osc.frequency.setValueAtTime(500, now); osc.frequency.exponentialRampToValueAtTime(1000, now + 0.1);
+                    gainNode.gain.setValueAtTime(0.3, now); gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.5); osc.start(now); osc.stop(now + 0.5);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, now); osc.frequency.linearRampToValueAtTime(100, now + 0.3);
+                    gainNode.gain.setValueAtTime(0.3, now); gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3); osc.start(now); osc.stop(now + 0.3);
+                } else if (type === 'pop') {
+                    osc.type = 'triangle'; osc.frequency.setValueAtTime(800, now);
+                    gainNode.gain.setValueAtTime(0.1, now); gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1); osc.start(now); osc.stop(now + 0.1);
+                } else if (type === 'zap') {
+                    osc.type = 'square'; osc.frequency.setValueAtTime(200, now); osc.frequency.linearRampToValueAtTime(800, now + 0.1);
+                    gainNode.gain.setValueAtTime(0.2, now); gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3); osc.start(now); osc.stop(now + 0.3);
+                }
+            }
+
+            function fireConfetti() {
+                const colors = ['#e74c3c', '#3498db', '#2ecc71', '#f1c40f', '#9b59b6'];
+                for (let i = 0; i < 60; i++) {
+                    const el = document.createElement('div'); el.classList.add('confetti');
+                    const startX = window.innerWidth / 2; const startY = window.innerHeight / 2;
+                    el.style.left = startX + 'px'; el.style.top = startY + 'px';
+                    el.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    document.body.appendChild(el);
+                    const angle = Math.random() * Math.PI * 2;
+                    const destX = startX + Math.cos(angle) * (150 + Math.random() * 200);
+                    const destY = startY + Math.sin(angle) * (150 + Math.random() * 200);
+                    el.animate([{ transform: `translate(0,0) rotate(0deg)`, opacity: 1 }, { transform: `translate(${destX - startX}px, ${destY - startY}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }], { duration: 1000 + Math.random() * 1000, easing: 'cubic-bezier(0, .9, .57, 1)', fill: 'forwards' }).onfinish = () => el.remove();
+                }
+            }
+
+            function updateEnergyUI() {
+                energyCountSpan.textContent = energy;
+                if (isPowerUpEnabled) { energyDisplay.classList.add('active'); } else { energyDisplay.classList.remove('active'); }
+                zapButtons.forEach(btn => {
+                    const parentRow = btn.closest('.function-item'); const type = parentRow.dataset.type;
+                    if (isPowerUpEnabled && energy > 0 && !solvedState[type]) { btn.classList.add('active'); } else { btn.classList.remove('active'); }
+                    if (!isPowerUpEnabled) btn.style.display = 'none'; else btn.style.display = 'block';
+                });
+            }
+            function gainEnergy() { if (energy < maxEnergy) { energy++; updateEnergyUI(); energyDisplay.classList.add('pulse'); setTimeout(() => energyDisplay.classList.remove('pulse'), 500); showPopup("Benar! Energi +1 ⚡"); } }
+            function consumeEnergy() { if (energy > 0) { energy--; updateEnergyUI(); return true; } return false; }
+            powerUpToggle.addEventListener('click', (e) => {
+                if (!isTeacherUnlocked) { e.preventDefault(); const inputPass = prompt("Fitur ini terkunci. Masukkan Password Guru:"); if (inputPass === TEACHER_PASSWORD) { isTeacherUnlocked = true; isPowerUpEnabled = true; powerUpToggle.checked = true; updateEnergyUI(); alert("Mode Bantuan Terbuka!"); } else if (inputPass !== null) { alert("Password Salah!"); } } else { isPowerUpEnabled = powerUpToggle.checked; updateEnergyUI(); }
+            });
+
+            function formatResultToFraction(val) {
+                let absVal = Math.abs(val); let sign = val < 0 ? "-" : ""; if (absVal === Infinity) return "∞";
+                const ep = 0.001; const mkFrac = (n, d) => `<span class="magnet-frac"><span>${sign}${n}</span><span>${d}</span></span>`;
+                if (Math.abs(absVal - 0) < ep) return "0"; if (Math.abs(absVal - 1) < ep) return sign + "1";
+                if (Math.abs(absVal - 0.5) < ep) return mkFrac("1", "2"); if (Math.abs(absVal - 0.707) < ep) return mkFrac("√2", "2");
+                if (Math.abs(absVal - 0.866) < ep) return mkFrac("√3", "2"); if (Math.abs(absVal - 1.732) < ep) return sign + "√3";
+                if (Math.abs(absVal - 0.577) < ep) return mkFrac("1", "√3"); if (Math.abs(absVal - 1.154) < ep) return mkFrac("2", "√3"); if (Math.abs(absVal - 1.414) < ep) return sign + "√2";
+                return val.toFixed(2);
+            }
+            function getCorrectVisuals(type, angle) {
+                const mkVal = (v) => `${v}`;
+                const magnetMap = { "0": "0", "1": "1", "-1": "-1", "2": "2", "-2": "-2", "0.5": `<span class="magnet-frac"><span>1</span><span>2</span></span>`, "-0.5": `<span class="magnet-frac"><span>-1</span><span>2</span></span>`, "0.707": `<span class="magnet-frac"><span>√2</span><span>2</span></span>`, "-0.707": `<span class="magnet-frac"><span>-√2</span><span>2</span></span>`, "0.866": `<span class="magnet-frac"><span>√3</span><span>2</span></span>`, "-0.866": `<span class="magnet-frac"><span>-√3</span><span>2</span></span>`, "1.732": "√3", "-1.732": "-√3", "0.577": `<span class="magnet-frac"><span>1</span><span>√3</span></span>`, "-0.577": `<span class="magnet-frac"><span>-1</span><span>√3</span></span>`, "Infinity": "∞" };
+                const findHTML = (val) => { if (val === Infinity || val === -Infinity) return magnetMap["Infinity"]; for (let key in magnetMap) { if (Math.abs(parseFloat(key) - val) < 0.01) return magnetMap[key]; } return val.toFixed(2); };
+                const rad = angle * Math.PI / 180; let y = Math.sin(rad); let x = Math.cos(rad);
+                const round = (n) => { if (Math.abs(n) < 0.001) return 0; if (Math.abs(n - 0.5) < 0.001) return 0.5; if (Math.abs(n + 0.5) < 0.001) return -0.5; if (Math.abs(n - 0.707) < 0.001) return 0.707; if (Math.abs(n + 0.707) < 0.001) return -0.707; if (Math.abs(n - 0.866) < 0.001) return 0.866; if (Math.abs(n + 0.866) < 0.001) return -0.866; if (Math.abs(n - 1) < 0.001) return 1; if (Math.abs(n + 1) < 0.001) return -1; return n; }
+                y = round(y); x = round(x);
+                let correctVal = 0; if (type === 'sin') correctVal = y; if (type === 'cos') correctVal = x; if (type === 'tan') correctVal = (Math.abs(x)<0.001) ? Infinity : y/x;
+                return { numDisplay: findHTML(correctVal), numValue: correctVal, denDisplay: "1", denValue: 1 };
+            }
+            zapButtons.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const parentItem = btn.closest('.function-item'); const type = parentItem.dataset.type; if (solvedState[type]) { showPopup("Sudah terjawab!"); return; }
+                    if (consumeEnergy()) { 
+                        playSound('zap'); 
+                        const solution = getCorrectVisuals(type, currentAngle); const numZone = parentItem.querySelector('.numerator'); const denZone = parentItem.querySelector('.denominator'); numZone.innerHTML = solution.numDisplay; numZone.dataset.value = solution.numValue; denZone.innerHTML = solution.denDisplay; denZone.dataset.value = solution.denValue; solvedState[type] = true; updateResults(false); updateEnergyUI(); 
+                    } else { showPopup("Energi habis! Jawab manual untuk isi ulang."); }
+                });
+            });
+
+            function updateRotation(event) {
+                const rect = circleContainer.getBoundingClientRect(); const centerX = rect.left + rect.width / 2; const centerY = rect.top + rect.height / 2;
+                const clientX = event.clientX || (event.touches && event.touches[0].clientX); const clientY = event.clientY || (event.touches && event.touches[0].clientY);
+                const deltaX = clientX - centerX; const deltaY = clientY - centerY;
+                let angle = Math.atan2(deltaY, deltaX) * (180 / Math.PI); if (angle < 0) angle += 360;
+                for (const snapAngle of snapAngles) { if (Math.abs(angle - snapAngle) < snapThreshold || Math.abs(angle - snapAngle - 360) < snapThreshold) { angle = snapAngle % 360; break; } }
+                if (currentAngle !== angle) { currentAngle = angle; radius.style.transform = `rotate(${currentAngle}deg)`; resetValidation(); }
+            }
+
+            function placeActiveTriangle() {
+                const angleRad = currentAngle * Math.PI / 180; const radiusLength = 250;
+                const xComponent = radiusLength * Math.cos(angleRad); const yComponent = radiusLength * Math.sin(angleRad);
+                const vOrigin = { x: 250, y: 250 }; const vOnAxis = { x: 250 + xComponent, y: 250 }; const vOnRadius = { x: 250 + xComponent, y: 250 + yComponent };
+                activeTriangleFill.setAttribute('points', `${vOrigin.x},${vOrigin.y} ${vOnAxis.x},${vOnAxis.y} ${vOnRadius.x},${vOnRadius.y}`);
+                activeLineX.setAttribute('x1', vOrigin.x); activeLineX.setAttribute('y1', vOrigin.y); activeLineX.setAttribute('x2', vOnAxis.x); activeLineX.setAttribute('y2', vOnAxis.y);
+                activeLineY.setAttribute('x1', vOnAxis.x); activeLineY.setAttribute('y1', vOnAxis.y); activeLineY.setAttribute('x2', vOnRadius.x); activeLineY.setAttribute('y2', vOnRadius.y);
+                activeTriangleArea.classList.add('show-triangle');
+            }
+            
+            function showPopup(message) { popup.textContent = message; popup.classList.add('show'); clearTimeout(popupTimer); popupTimer = setTimeout(() => { popup.classList.remove('show'); }, 2000); }
+            
+            // --- UNIFIED TOUCH & MOUSE HANDLERS (RADIUS) ---
+            const handleRadiusStart = (e) => {
+                const evt = e.touches ? e.touches[0] : e;
+                const target = document.elementFromPoint(evt.clientX, evt.clientY);
+                if(circleContainer.contains(target) && !isDragging) { 
+                    if (e.cancelable && e.type === 'touchstart') e.preventDefault();
+                    isDraggingRadius = true;
+                    circleContainer.style.cursor = 'grabbing';
+                    activeTriangleArea.classList.remove('show-triangle');
+                }
+            };
+
+            const handleRadiusMove = (e) => {
+                if (isDraggingRadius) { 
+                    if (e.cancelable) e.preventDefault(); 
+                    updateRotation(e); 
+                }
+            };
+
+            const handleRadiusEnd = () => {
+                isDraggingRadius = false; 
+                circleContainer.style.cursor = selectedTriangle ? 'copy' : 'pointer'; 
+            };
+
+            // Event Listener Radius
+            circleContainer.addEventListener('mousedown', handleRadiusStart);
+            circleContainer.addEventListener('touchstart', handleRadiusStart, {passive: false});
+            window.addEventListener('mousemove', handleRadiusMove);
+            window.addEventListener('touchmove', handleRadiusMove, {passive: false});
+            window.addEventListener('mouseup', handleRadiusEnd);
+            window.addEventListener('touchend', handleRadiusEnd);
+
+            const validateAndPlaceTriangle = (angle) => {
+                let refAngle = currentAngle % 180; if (refAngle > 90) refAngle = 180 - refAngle; if (refAngle === 0) refAngle = 0;
+                if (Math.abs(refAngle - angle) < 1) { placeActiveTriangle(); playSound('pop'); if(selectedTriangle) { selectedTriangle.classList.remove('blinking'); selectedTriangle = null; } circleContainer.style.cursor = 'pointer'; } 
+                else { playSound('wrong'); showPopup("Segitiga tidak sesuai!"); }
+            };
+
+            const handleTriangleClick = (container) => {
+                if (isDragging) return; 
+                playSound('pop'); 
+                if (selectedTriangle) { selectedTriangle.classList.remove('blinking'); }
+                if (selectedTriangle === container) { selectedTriangle = null; circleContainer.style.cursor = 'pointer'; }
+                else { selectedTriangle = container; selectedTriangle.classList.add('blinking'); circleContainer.style.cursor = 'copy'; }
+            };
+
+            triangleContainers.forEach(container => {
+                container.addEventListener('click', () => handleTriangleClick(container));
+            });
+            circleContainer.addEventListener('click', () => { if(!isDraggingRadius && selectedTriangle) { validateAndPlaceTriangle(parseInt(selectedTriangle.dataset.angle)); } });
+
+            radius.style.transform = `rotate(${currentAngle}deg)`;
+
+            // --- UNIFIED DRAG AND DROP ENGINE ---
+            const valueMagnets = document.querySelectorAll('.value-magnet');
+            const dropZones = document.querySelectorAll('.drop-zone');
+            
+            function createGhost(element, x, y) {
+                const ghost = element.cloneNode(true);
+                ghost.classList.add(element.classList.contains('triangle-container') ? 'floating-triangle' : 'floating-value');
+                ghost.style.left = x + 'px';
+                ghost.style.top = y + 'px';
+                document.body.appendChild(ghost);
+                return ghost;
+            }
+
+            function initDrag(element, isTriangle = false) {
+                let startX, startY;
+                let hasMoved = false;
+
+                const onStart = (e) => {
+                    if (e.type === 'mousedown' && e.button !== 0) return;
+                    startX = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+                    startY = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+                    hasMoved = false;
+                    draggedElement = element;
+                    window.addEventListener('mousemove', onMove);
+                    window.addEventListener('touchmove', onMove, {passive: false});
+                    window.addEventListener('mouseup', onEnd);
+                    window.addEventListener('touchend', onEnd);
+                };
+
+                const onMove = (e) => {
+                    if (!draggedElement) return;
+                    const clientX = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+                    const clientY = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+                    if (!hasMoved) {
+                        const dx = clientX - startX; const dy = clientY - startY;
+                        if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return; 
+                        hasMoved = true; isDragging = true;
+                        if(isTriangle) draggedTriangleAngle = parseInt(element.dataset.angle);
+                        playSound('pop');
+                        dropZones.forEach(zone => zone.classList.add('potential-target'));
+                        let offsetX = isTriangle ? 40 : 20;
+                        draggedClone = createGhost(element, clientX - offsetX, clientY - 20); 
+                    }
+                    if (hasMoved && draggedClone) {
+                        if (e.cancelable) e.preventDefault(); 
+                        let offsetX = isTriangle ? 40 : 20; let offsetY = isTriangle ? 40 : 20;
+                        draggedClone.style.left = (clientX - offsetX) + 'px';
+                        draggedClone.style.top = (clientY - offsetY) + 'px';
+                    }
+                };
+
+                const onEnd = (e) => {
+                    window.removeEventListener('mousemove', onMove);
+                    window.removeEventListener('touchmove', onMove);
+                    window.removeEventListener('mouseup', onEnd);
+                    window.removeEventListener('touchend', onEnd);
+
+                    if (!hasMoved) {
+                        if(isTriangle) handleTriangleClick(element);
+                    } else {
+                        const clientX = e.clientX || (e.changedTouches ? e.changedTouches[0].clientX : 0);
+                        const clientY = e.clientY || (e.changedTouches ? e.changedTouches[0].clientY : 0);
+
+                        if(draggedClone) draggedClone.style.display = 'none';
+                        let target = document.elementFromPoint(clientX, clientY);
+                        if(draggedClone) draggedClone.style.display = 'block';
+
+                        if (isTriangle) {
+                            if (target && (target.closest('.circle-container') || target.classList.contains('circle'))) {
+                                validateAndPlaceTriangle(draggedTriangleAngle);
+                            }
+                            draggedTriangleAngle = null;
+                        } else {
+                            const dropZone = target ? target.closest('.drop-zone') : null;
+                            if (dropZone) {
+                                playSound('pop');
+                                dropZone.innerHTML = draggedElement.innerHTML;
+                                dropZone.dataset.value = draggedElement.dataset.value;
+                                updateResults(true);
+                            }
+                        }
+                    }
+                    if (draggedClone) { document.body.removeChild(draggedClone); draggedClone = null; }
+                    dropZones.forEach(zone => zone.classList.remove('potential-target'));
+                    draggedElement = null;
+                    setTimeout(() => isDragging = false, 50);
+                };
+
+                element.addEventListener('mousedown', onStart);
+                element.addEventListener('touchstart', onStart, {passive: false});
+            }
+
+            valueMagnets.forEach(m => { m.draggable = false; initDrag(m, false); });
+            triangleContainers.forEach(t => { t.draggable = false; initDrag(t, true); });
+
+            dropZones.forEach(zone => {
+                zone.addEventListener('click', () => {
+                    const colorBox = zone.querySelector('.color-box');
+                    if (!colorBox) {
+                        playSound('pop');
+                        const parentFunc = zone.closest('.function-item'); const isNumerator = zone.classList.contains('numerator');
+                        let colorClass = 'color-box '; if(parentFunc.dataset.type === 'sin') colorClass += isNumerator ? 'green' : 'blue'; else if(parentFunc.dataset.type === 'cos') colorClass += isNumerator ? 'red' : 'blue'; else if(parentFunc.dataset.type === 'tan') colorClass += isNumerator ? 'green' : 'red'; else colorClass += 'green'; 
+                        zone.innerHTML = `<div class="${colorClass}"></div>`; delete zone.dataset.value; updateResults(false); solvedState[parentFunc.dataset.type] = false; updateEnergyUI();
+                    }
+                });
+            });
+
+            function getExpectedValue(funcType, angleDeg) {
+                const rad = angleDeg * (Math.PI / 180); let val;
+                switch(funcType) { case 'sin': val = Math.sin(rad); break; case 'cos': val = Math.cos(rad); break; case 'tan': if (Math.abs(angleDeg % 180 - 90) < 0.1) return Infinity; val = Math.tan(rad); break; }
+                return parseFloat(val.toFixed(10));
+            }
+
+            function updateResults(allowGainEnergy = true) {
+                const functionItems = document.querySelectorAll('.function-item');
+                functionItems.forEach(item => {
+                    const type = item.dataset.type; const numZone = item.querySelector('.drop-zone.numerator'); const denZone = item.querySelector('.drop-zone.denominator'); const resultBox = item.querySelector('.result-box');
+                    resultBox.classList.remove('correct', 'wrong'); resultBox.textContent = ''; resultBox.innerHTML = ''; 
+                    if (numZone.dataset.value && denZone.dataset.value) {
+                        const numVal = parseFloat(numZone.dataset.value); const denVal = parseFloat(denZone.dataset.value); let userResult;
+                        if (numVal === Infinity || denVal === Infinity) userResult = Infinity; else if (denVal === 0) userResult = Infinity; else userResult = numVal / denVal;
+                        const expectedValue = getExpectedValue(type, currentAngle); let isCorrect = false;
+                        if (expectedValue === Infinity && userResult === Infinity) isCorrect = true; else if (Math.abs(userResult - expectedValue) < 0.001) isCorrect = true;
+                        if (isCorrect) {
+                            playSound('correct'); resultBox.classList.add('correct'); resultBox.innerHTML = formatResultToFraction(userResult);
+                            if (allowGainEnergy && isPowerUpEnabled && !solvedState[type]) { gainEnergy(); fireConfetti(); solvedState[type] = true; updateEnergyUI(); } else if (!allowGainEnergy) { solvedState[type] = true; }
+                        } else { 
+                            playSound('wrong'); resultBox.classList.add('wrong'); resultBox.textContent = 'Salah'; 
+                        }
+                    }
+                });
+            }
+
+            function resetValidation() { 
+                solvedState = { sin: false, cos: false, tan: false }; 
+                
+                // AUTO RESET LOGIC: Bersihkan kotak jawaban saat sudut berubah
+                document.querySelectorAll('.drop-zone').forEach(zone => {
+                    const colorBox = zone.querySelector('.color-box');
+                    // Jika sudah terisi angka (tidak ada color-box), reset ke default
+                    if (!colorBox) {
+                        const parent = zone.closest('.function-item');
+                        const isNum = zone.classList.contains('numerator');
+                        const type = parent.dataset.type;
+                        let colorClass = 'color-box ';
+                        if(type === 'sin') colorClass += isNum ? 'green' : 'blue';
+                        else if(type === 'cos') colorClass += isNum ? 'red' : 'blue';
+                        else if(type === 'tan') colorClass += isNum ? 'green' : 'red';
+                        else colorClass += 'green'; 
+                        
+                        zone.innerHTML = `<div class="${colorClass}"></div>`;
+                        delete zone.dataset.value;
+                    }
+                });
+
+                updateResults(false); 
+                updateEnergyUI(); 
+            }
+
+            updateEnergyUI();
+
+            // --- TUTORIAL SYSTEM (SPOTLIGHT) ---
+            const tutorialBtn = document.getElementById('tutorial-btn');
+            const tutorialOverlay = document.getElementById('tutorial-overlay');
+            const tutorialStep = document.getElementById('tutorial-step');
+            const tutorialPrev = document.getElementById('tutorial-prev');
+            const tutorialNext = document.getElementById('tutorial-next');
+            const tutorialSkip = document.getElementById('tutorial-skip');
+            const spotlight = document.getElementById('tutorial-spotlight');
+
+            let currentStep = 0;
+            const tutorialData = [
+                {
+                    text: "Selamat datang! Aplikasi ini membantu Anda memahami hubungan antara sudut, lingkaran satuan, dan rumus trigonometri. Klik 'Lanjut' untuk memulai.",
+                    target: null
+                },
+                {
+                    text: "Ini adalah Lingkaran Satuan (Radius = 1). Titik-titik di lingkaran menunjukkan nilai Sin (Y) dan Cos (X) untuk sudut istimewa.",
+                    target: "#intro-circle"
+                },
+                {
+                    text: "Tarik garis biru di dalam lingkaran untuk mengubah sudut. Coba putar sekarang!",
+                    target: ".radius"
+                },
+                {
+                    text: "Di sini ada segitiga bantu. Tarik (Drag) salah satu segitiga ini dan lepaskan di dalam lingkaran untuk mencocokkan sudut.",
+                    target: "#intro-triangles"
+                },
+                {
+                    text: "Ini adalah 'Bank Magnet'. Tarik angka-angka ini ke kotak kosong di panel rumus.",
+                    target: "#intro-magnets"
+                },
+                {
+                    text: "Hitung nilai Sin, Cos, dan Tan dengan menaruh magnet di sini. Jika benar, akan muncul konfeti!",
+                    target: "#intro-calc"
+                },
+                {
+                    text: "Fitur 'Bantuan' (Listrik) terkunci password Guru. Jika aktif, tombol ⚡ bisa dipakai untuk menjawab otomatis.",
+                    target: ".header-controls"
+                }
+            ];
+
+            function updateSpotlight(targetSelector) {
+                if (!targetSelector) {
+                    spotlight.classList.remove('active');
+                    return;
+                }
+                const target = document.querySelector(targetSelector);
+                if (target) {
+                    const rect = target.getBoundingClientRect();
+                    spotlight.style.width = (rect.width + 20) + 'px';
+                    spotlight.style.height = (rect.height + 20) + 'px';
+                    spotlight.style.top = (rect.top - 10) + 'px';
+                    spotlight.style.left = (rect.left - 10) + 'px';
+                    spotlight.style.borderRadius = getComputedStyle(target).borderRadius || '10px';
+                    spotlight.classList.add('active');
+                    
+                    // Auto Scroll if needed
+                    target.scrollIntoView({behavior: "smooth", block: "center"});
+                }
+            }
+
+            function showTutorialStep(index) {
+                const data = tutorialData[index];
+                tutorialStep.textContent = data.text;
+                
+                // Update Buttons
+                tutorialPrev.style.display = index === 0 ? 'none' : 'inline-block';
+                tutorialNext.textContent = index === tutorialData.length - 1 ? 'Selesai' : 'Lanjut';
+                
+                // Update Spotlight
+                updateSpotlight(data.target);
+            }
+
+            tutorialBtn.addEventListener('click', () => {
+                tutorialOverlay.style.display = 'flex';
+                currentStep = 0;
+                showTutorialStep(0);
+            });
+
+            tutorialNext.addEventListener('click', () => {
+                if (currentStep < tutorialData.length - 1) {
+                    currentStep++;
+                    showTutorialStep(currentStep);
+                } else {
+                    tutorialOverlay.style.display = 'none';
+                    spotlight.classList.remove('active');
+                }
+            });
+
+            tutorialPrev.addEventListener('click', () => {
+                if (currentStep > 0) {
+                    currentStep--;
+                    showTutorialStep(currentStep);
+                }
+            });
+
+            tutorialSkip.addEventListener('click', () => {
+                tutorialOverlay.style.display = 'none';
+                spotlight.classList.remove('active');
+            });
+        });
+    </script>
+</body>
+</html>
